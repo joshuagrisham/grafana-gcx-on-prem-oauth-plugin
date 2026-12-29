@@ -3,7 +3,6 @@ package plugin
 import (
 	"os"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
@@ -31,96 +30,106 @@ const (
 	maxTokenNameLength = 256
 )
 
-// pluginEnvName returns the canonical environment-variable name used to
-// configure a setting for this plugin.
-func (a *App) pluginEnvName(suffix string) string {
-	return "GF_PLUGIN_" + strings.ToUpper(strings.ReplaceAll(a.pluginCtx.PluginID, "-", "_")) + "_" + suffix
-}
+// The settings below read environment variables by their full literal name:
+// Grafana's plugin validator only accepts names that it can check statically.
 
-// pluginEnv returns the configured value of suffix for pluginID, or def if
-// the environment variable is unset.
-func (a *App) pluginEnv(suffix, def string) string {
-	if value, ok := os.LookupEnv(a.pluginEnvName(suffix)); ok {
-		return value
-	}
-	return def
-}
-
-func (a *App) pluginEnvInt64(suffix string, def int64) int64 {
-	value, err := strconv.ParseInt(a.pluginEnv(suffix, strconv.FormatInt(def, 10)), 10, 64)
-	if err != nil {
-		backend.Logger.Warn("Invalid env var value, using default", "name", a.pluginEnvName(suffix), "default", def, "error", err)
+// envInt64 parses the result of os.LookupEnv(name), or returns def if the
+// variable is unset or invalid.
+func envInt64(name, value string, ok bool, def int64) int64 {
+	if !ok {
 		return def
 	}
-	return value
-}
-
-func (a *App) pluginEnvDuration(suffix string, def time.Duration) time.Duration {
-	value, err := time.ParseDuration(a.pluginEnv(suffix, def.String()))
+	parsed, err := strconv.ParseInt(value, 10, 64)
 	if err != nil {
-		backend.Logger.Warn("Invalid env var value, using default", "name", a.pluginEnvName(suffix), "default", def, "error", err)
+		backend.Logger.Warn("Invalid env var value, using default", "name", name, "default", def, "error", err)
 		return def
 	}
-	return value
+	return parsed
+}
+
+// envDuration parses the result of os.LookupEnv(name), or returns def if the
+// variable is unset or invalid.
+func envDuration(name, value string, ok bool, def time.Duration) time.Duration {
+	if !ok {
+		return def
+	}
+	parsed, err := time.ParseDuration(value)
+	if err != nil {
+		backend.Logger.Warn("Invalid env var value, using default", "name", name, "default", def, "error", err)
+		return def
+	}
+	return parsed
 }
 
 // maxTokenTTL returns the maximum seconds-to-live a token created by this
 // plugin is allowed to have.
 func (a *App) maxTokenTTL() int64 {
 	defaultValue, _ := strconv.ParseInt(defaultTokenMaxSecondsToLive, 10, 64)
-	return a.pluginEnvInt64("TOKEN_MAX_SECONDS_TO_LIVE", defaultValue)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_TOKEN_MAX_SECONDS_TO_LIVE")
+	return envInt64("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_TOKEN_MAX_SECONDS_TO_LIVE", value, ok, defaultValue)
 }
 
 // tokenCleanupGracePeriod is how long an expired token is kept around before
 // the background cleanup process deletes it.
 func (a *App) tokenCleanupGracePeriod() time.Duration {
 	defaultValue, _ := time.ParseDuration(defaultTokenCleanupGrace)
-	return a.pluginEnvDuration("TOKEN_CLEANUP_GRACE_PERIOD", defaultValue)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_TOKEN_CLEANUP_GRACE_PERIOD")
+	return envDuration("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_TOKEN_CLEANUP_GRACE_PERIOD", value, ok, defaultValue)
 }
 
 // maxTokensPerUser is the maximum number of (live) tokens a single user is
 // allowed to hold concurrently.
 func (a *App) maxTokensPerUser() int64 {
 	defaultValue, _ := strconv.ParseInt(defaultMaxTokensPerUser, 10, 64)
-	return a.pluginEnvInt64("MAX_TOKENS_PER_USER", defaultValue)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_MAX_TOKENS_PER_USER")
+	return envInt64("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_MAX_TOKENS_PER_USER", value, ok, defaultValue)
 }
 
 // cleanupInterval is how often the background cleanup process runs.
 func (a *App) cleanupInterval() time.Duration {
 	defaultValue, _ := time.ParseDuration(defaultCleanupInterval)
-	return a.pluginEnvDuration("CLEANUP_INTERVAL", defaultValue)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_CLEANUP_INTERVAL")
+	return envDuration("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_CLEANUP_INTERVAL", value, ok, defaultValue)
 }
 
 // requestTimeout is the per-request timeout applied to all outbound Grafana
 // API calls made by this plugin.
 func (a *App) requestTimeout() time.Duration {
 	defaultValue, _ := time.ParseDuration(defaultRequestTimeout)
-	return a.pluginEnvDuration("REQUEST_TIMEOUT", defaultValue)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_REQUEST_TIMEOUT")
+	return envDuration("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_REQUEST_TIMEOUT", value, ok, defaultValue)
 }
 
 // backendUrl returns the URL of the Grafana API that this backend plugin should
 // use for all API requests. Defaults to the AppURL from the Grafana config, but
 // can be overridden by env var.
 func (a *App) backendUrl() string {
+	if value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_BACKEND_URL"); ok {
+		return value
+	}
 	defaultValue, _ := a.grafanaCfg.AppURL()
-	return a.pluginEnv("BACKEND_URL", defaultValue)
+	return defaultValue
 }
 
 // backendInsecureTLS returns whether the backend should use insecure TLS
 // (skip certificate verification).
 func (a *App) backendInsecureTLS() bool {
-	value, err := strconv.ParseBool(a.pluginEnv("BACKEND_INSECURE_TLS", strconv.FormatBool(defaultBackendInsecureTLS)))
-	if err != nil {
-		backend.Logger.Warn("Invalid env var value, using default", "name", a.pluginEnvName("BACKEND_INSECURE_TLS"), "default", defaultBackendInsecureTLS, "error", err)
+	value, ok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_BACKEND_INSECURE_TLS")
+	if !ok {
 		return defaultBackendInsecureTLS
 	}
-	return value
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		backend.Logger.Warn("Invalid env var value, using default", "name", "GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_BACKEND_INSECURE_TLS", "default", defaultBackendInsecureTLS, "error", err)
+		return defaultBackendInsecureTLS
+	}
+	return parsed
 }
 
 // backendBasicAuth returns the configured basic-auth credentials, if any.
 func (a *App) backendBasicAuth() (username, password string, ok bool) {
-	username, uok := os.LookupEnv(a.pluginEnvName("BACKEND_USERNAME"))
-	password, pok := os.LookupEnv(a.pluginEnvName("BACKEND_PASSWORD"))
+	username, uok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_BACKEND_USERNAME")
+	password, pok := os.LookupEnv("GF_PLUGIN_JOSHUAGRISHAM_GCXONPREMOAUTH_APP_BACKEND_PASSWORD")
 	if !uok || !pok || username == "" || password == "" {
 		return "", "", false
 	}
