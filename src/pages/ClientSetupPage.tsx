@@ -425,8 +425,8 @@ gcx config use-context ${contextName}
 gcx config current-context`;
 
   const gcxPrintTokenCmd =
-    `gcx config view --json contexts --raw \\\n` +
-    `  | jq -r '.contexts["${contextName}"].grafana.token'`;
+    `gcx config view --json contexts,stacks --raw \\\n` +
+    `  | jq -r '.stacks[.contexts["${contextName}"].stack].grafana.token'`;
 
   const gcxPrintToken = `# Prints just the token for the "${contextName}" context to stdout.
 ${gcxPrintTokenCmd}
@@ -471,8 +471,8 @@ curl -sSf \\
   // literal " when the JSON is parsed, which is what bash needs inside the
   // single-quoted jq filter strings.
   const bashCmd = [
-    `TOKEN=$(gcx config view --json contexts --raw | jq -r '.contexts[\\"${contextName}\\"].grafana.token');`,
-    `ORG_ID=$(gcx config view --json contexts --raw | jq -r '.contexts[\\"${contextName}\\"].grafana[\\"org-id\\"]');`,
+    `TOKEN=$(gcx config view --json contexts,stacks --raw | jq -r '.stacks[.contexts[\\"${contextName}\\"].stack].grafana.token');`,
+    `ORG_ID=$(gcx config view --json contexts,stacks --raw | jq -r '.stacks[.contexts[\\"${contextName}\\"].stack].grafana[\\"org-id\\"]');`,
     `exec docker run --rm -i`,
     `-e GRAFANA_URL=${serverUrl}`,
     `-e GRAFANA_SERVICE_ACCOUNT_TOKEN=$TOKEN`,
