@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { Alert, Button, LoadingPlaceholder, Stack, Text, useStyles2 } from '@grafana/ui';
-import { PluginPage, getBackendSrv } from '@grafana/runtime';
+import { PluginPage, config, getBackendSrv, isFetchError } from '@grafana/runtime';
 import { lastValueFrom } from 'rxjs';
 import { PLUGIN_RESOURCES_URL } from '../constants';
 
@@ -10,9 +10,12 @@ import { PLUGIN_RESOURCES_URL } from '../constants';
  * "Authorize" page.
  * Provides an OAuth-like /authorize endpoint that handles token generation
  * and callback to the CLI's loopback service.
+ *
+ * The token is only created after the user approves the request. Any website
+ * can link to this page, so opening it must not have side effects.
  */
 
-type Status = 'init' | 'working' | 'submitting' | 'done' | 'error';
+type Status = 'confirm' | 'working' | 'submitting' | 'done' | 'cancelled' | 'error';
 
 const MIN_PORT = 1;
 const MAX_PORT = 65535;
@@ -58,52 +61,53 @@ const parseParams = (): { params: AuthorizeParams | null; error: string | null }
   };
 };
 
+const getErrorMessage = (err: unknown): string => {
+  if (isFetchError(err)) {
+    return err.data?.error || err.data?.message || err.statusText || 'Sign-in failed';
+  }
+  return err instanceof Error ? err.message : 'Sign-in failed';
+};
+
 export default function AuthorizePage() {
   const styles = useStyles2(getStyles);
   const { params, error: parseError } = useMemo(() => parseParams(), []);
 
-  const [status, setStatus] = useState<Status>(parseError ? 'error' : 'init');
+  const [status, setStatus] = useState<Status>(parseError ? 'error' : 'confirm');
   const [message, setMessage] = useState<string>(parseError ?? '');
   const [tokenKey, setTokenKey] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const hasStartedRef = useRef(false);
 
-  useEffect(() => {
-    if (!params || hasStartedRef.current || status !== 'init') {
+  const approve = async () => {
+    if (!params) {
       return;
     }
-    hasStartedRef.current = true;
+    try {
+      setStatus('working');
+      setMessage('Generating token...');
 
-    const run = async () => {
-      try {
-        setStatus('working');
-        setMessage('Generating token...');
-
-        const payload: Record<string, unknown> = { name: params.tokenName };
-        if (params.secondsToLive) {
-          payload.secondsToLive = params.secondsToLive;
-        }
-        const response = await getBackendSrv().fetch<{ key: string; warnings?: string[] }>({
-          url: `${PLUGIN_RESOURCES_URL}/token`,
-          method: 'POST',
-          data: payload,
-        });
-        const result = await lastValueFrom(response);
-        const key = result.data?.key;
-        if (!key) {
-          throw new Error('Backend did not return a token key.');
-        }
-        setTokenKey(key);
-        setMessage('Sending token back to gcx...');
-        setStatus('submitting');
-      } catch (err: unknown) {
-        console.error(err);
-        setStatus('error');
-        setMessage(err instanceof Error ? err.message : 'Sign-in failed');
+      const payload: Record<string, unknown> = { name: params.tokenName };
+      if (params.secondsToLive) {
+        payload.secondsToLive = params.secondsToLive;
       }
-    };
-    void run();
-  }, [params, status]);
+      const response = getBackendSrv().fetch<{ key: string }>({
+        url: `${PLUGIN_RESOURCES_URL}/token`,
+        method: 'POST',
+        data: payload,
+      });
+      const result = await lastValueFrom(response);
+      const key = result.data?.key;
+      if (!key) {
+        throw new Error('Backend did not return a token key.');
+      }
+      setTokenKey(key);
+      setMessage('Sending token back to the client...');
+      setStatus('submitting');
+    } catch (err: unknown) {
+      console.error(err);
+      setStatus('error');
+      setMessage(getErrorMessage(err));
+    }
+  };
 
   // Auto-submit the form once the token is ready. The token is delivered
   // to the CLI by a regular form submission so the CLI can render its own
@@ -121,9 +125,43 @@ export default function AuthorizePage() {
   return (
     <PluginPage
       renderTitle={() => <Text variant="h2">Sign in to gcx</Text>}
-      subTitle="Generating a CLI login token..."
+      subTitle="Create a token for a command-line client on this computer."
     >
       <div className={styles.container}>
+        {status === 'confirm' && params && (
+          <Alert title="Allow this client to access Grafana as you?" severity="warning">
+            <Stack direction="column" gap={2}>
+              <Text>
+                A program on this computer (port {params.callbackPort}) is asking for a token with your permissions. Only
+                approve this if you just started the sign-in yourself.
+              </Text>
+              <Text>
+                User: <strong>{config.bootData.user.login}</strong>
+              </Text>
+              <Text>
+                Organization: <strong>{config.bootData.user.orgName}</strong>
+              </Text>
+              <Text>
+                Token name: <code>{params.tokenName}</code>
+              </Text>
+              <Stack direction="row" gap={2}>
+                <Button variant="primary" onClick={approve}>
+                  Approve
+                </Button>
+                <Button variant="secondary" onClick={() => setStatus('cancelled')}>
+                  Cancel
+                </Button>
+              </Stack>
+            </Stack>
+          </Alert>
+        )}
+
+        {status === 'cancelled' && (
+          <Alert title="Sign-in cancelled" severity="info">
+            <Text>No token was created. You can close this window and stop the client in your terminal.</Text>
+          </Alert>
+        )}
+
         {(status === 'working' || status === 'submitting') && (
           <Stack direction="row" alignItems="center" gap={2}>
             <LoadingPlaceholder text={message} />
