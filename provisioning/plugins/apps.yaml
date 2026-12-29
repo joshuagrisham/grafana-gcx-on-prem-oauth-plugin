@@ -1,8 +1,9 @@
 apiVersion: 1
 
 apps:
-  # OrgID 1: uses the managed plugin service account (externalServiceAccounts).
-  # No secret needed here -- Grafana injects the token automatically.
+  # OrgID 1: no organization token here, so the backend uses Basic Auth with the
+  # GF_PLUGIN_*_BACKEND_USERNAME / _BACKEND_PASSWORD env vars from
+  # docker-compose.yaml.
   - type: joshuagrisham-gcxonpremoauth-app
     org_id: 1
     disabled: false

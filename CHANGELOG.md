@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- **Breaking:** Require Grafana 12.3.0 or later.
+- Ask the user to approve the request on the Authorize page before creating a token. Previously, opening
+  the page created a token immediately.
+- Show the reason when creating a token on the Authorize page fails, such as reaching the token limit.
+- Fix the gcx, cURL, and MCP snippets on the "Client setup" page for the current gcx configuration format.
+- Support Grafana 13 and React 19.
+- Update the Grafana Plugin Go SDK and the build tooling to their latest versions.
+
 ## 0.1.2 (2026-05-29)
 
 - Add optional `BACKEND_URL` environment variable to allow overriding the URL the backend service

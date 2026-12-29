@@ -8,7 +8,7 @@ The gcx On-Prem OAuth app brings self-service, per-user API token management to 
 
 ## Overview
 
-Currently, the only way to use [`gcx`](https://github.com/grafana/gcx), [`mcp-grafana`](https://github.com/grafana/mcp-grafana), and other client tools with a self-managed Grafana instance is to provision a service account and create a token for it. Sharing long-lived organization service account tokens with end users is risky: tokens leak, can't be revoked per person, and don't carry the user's own role or audit identity.
+Currently, the only way to use [`gcx`](https://github.com/grafana/gcx), [`mcp-grafana`](https://github.com/grafana/mcp-grafana), and other client tools with a self-managed Grafana instance is to share a username and password or to provision a service account and create a token for it. Sharing long-lived organization service account tokens with end users is risky: tokens leak, can't be revoked per person, and don't carry the user's own role or audit identity.
 
 Even if you install the [Grafana Assistant](https://grafana.com/docs/grafana-cloud/machine-learning/assistant/) plugin and connect it to a Grafana Cloud stack, self-managed users still can't sign in with `gcx`. Refer to [grafana/grafana#123217](https://github.com/grafana/grafana/issues/123217) for an example. Even if this works, it incurs additional cost (refer to [Grafana Assistant pricing](https://grafana.com/pricing/#grafana-assistant)).
 
@@ -26,35 +26,13 @@ The app provides:
 
 ### How users interact with it
 
-End users can choose between managing their tokens from the **Manage user tokens** page in the UI, or running `gcx login` from a terminal. The CLI flow opens a browser tab on the plugin's **Authorize** page, confirms that the user is signed in to the target organization, and then uses the plugin's backend to provision the user's own service account and a fresh token. That token is delivered back to the CLI over the loopback redirect. The token belongs to the user's own service account, inherits the user's organization role, and can be revoked from the **Manage user tokens** page at any time.
+End users can choose between managing their tokens from the **Manage user tokens** page in the UI, or running `gcx login` from a terminal. The CLI flow opens a browser tab on the plugin's **Authorize** page, asks the signed-in user to approve the request for the target organization, and then uses the plugin's backend to provision the user's own service account and a fresh token. That token is delivered back to the CLI over the loopback redirect. The token belongs to the user's own service account, inherits the user's organization role, and can be revoked from the **Manage user tokens** page at any time.
 
 ## Requirements
 
-- This plugin has been tested with Grafana >= **12.3.0**, but in theory it should work with any version since **11.0.0** (due to the dependency on `react-router`).
+- Grafana **12.3.0** or later.
 
 ## Getting started
-
-### Install the plugin
-
-This plugin is unsigned during initial development. To install from a packaged zip:
-
-```bash
-# extract into Grafana's plugin directory (default /var/lib/grafana/plugins)
-unzip joshuagrisham-gcxonpremoauth-app-<version>.zip -d /var/lib/grafana/plugins/
-# allow the unsigned plugin
-echo "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=joshuagrisham-gcxonpremoauth-app" >> /etc/default/grafana-server
-systemctl restart grafana-server
-```
-
-Install from the Grafana plugin catalog:
-
-```bash
-grafana-cli plugins install joshuagrisham-gcxonpremoauth-app
-```
-
-Or, in the Grafana UI, go to **Administration > Plugins**, search for `gcx On-Prem OAuth`, and select **Install**.
-
-Restart Grafana after installation.
 
 ### Configure the backend authentication mode
 
@@ -80,20 +58,29 @@ For multi-organization installs where you don't want to provision a service acco
 
 ### Sign in with gcx
 
-Once the plugin is installed and configured, users can sign in from their terminal:
+Create a token on the **Manage user tokens** page, then pass it to [`gcx`](https://github.com/grafana/gcx):
 
 ```bash
-gcx login \
-  --context my-grafana \
+gcx login my-grafana \
   --server https://grafana.example.com \
-  --org-id 1
+  --org-id 1 \
+  --token <token>
+```
+
+#### Sign in through the browser
+
+The [`joshuagrisham/gcx`](https://github.com/joshuagrisham/gcx) fork of `gcx` can request the token for you:
+
+```bash
+gcx login my-grafana \
+  --server https://grafana.example.com \
+  --org-id 1 \
+  --oauth
 ```
 
 This opens the Grafana authorization page in the user's browser. After the user approves, `gcx` stores the minted token under the named context.
 
 ![CLI sign-in success](https://raw.githubusercontent.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin/main/src/img/screenshots/cli-connected.png)
-
-CLI sign-in currently requires the [`joshuagrisham/gcx`](https://github.com/joshuagrisham/gcx) fork of `gcx`.
 
 ### Manage user tokens
 
@@ -134,52 +121,11 @@ The plugin ID `joshuagrisham-gcxonpremoauth-app` must appear in Grafana's `forwa
 ## Documentation
 
 - **Source and issue tracker**: [github.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin](https://github.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin)
-- **gcx CLI fork** (currently required for use with this plugin): [github.com/joshuagrisham/gcx](https://github.com/joshuagrisham/gcx)
+- **gcx CLI fork** (only needed for browser sign-in): [github.com/joshuagrisham/gcx](https://github.com/joshuagrisham/gcx)
 
 ## Contributing
 
-Contributions, bug reports, and feature requests are welcome. Open an issue or pull request on [GitHub](https://github.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin).
-
-## Development
-
-```bash
-# install deps
-npm install
-# frontend watch build
-npm run dev
-# backend build
-mage -v build:linux
-# spin up Grafana with the plugin mounted
-npm run server
-```
-
-### Testing
-
-```bash
-# frontend unit tests
-npm run test:ci
-# backend unit tests
-go test ./pkg/...
-# e2e tests (requires `npm run server` in another terminal)
-npm run e2e
-```
-
-### Lint and typecheck
-
-```bash
-npm run lint
-npm run typecheck
-```
-
-## Distributing / Publishing
-
-To publish to the Grafana plugin catalog (see
-[Grafana's publishing docs](https://grafana.com/developers/plugin-tools/publish-a-plugin/)):
-
-1. Tag a release (`git tag v1.0.0 && git push --tags`). The release workflow will build, sign and
-   create a draft GitHub Release with the signed `.zip` attached.
-2. Submit the signed `.zip` to Grafana via the
-   [plugin submission form](https://grafana.com/developers/plugin-tools/publish-a-plugin/publish-a-plugin/).
+Bug reports, feature requests, and contributions are welcome. Open an issue on [GitHub](https://github.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin/issues), or refer to [CONTRIBUTING.md](https://github.com/joshuagrisham/grafana-gcx-on-prem-oauth-plugin/blob/main/CONTRIBUTING.md).
 
 ## License
 
