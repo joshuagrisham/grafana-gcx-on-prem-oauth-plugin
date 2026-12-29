@@ -3,12 +3,12 @@ services:
     extends:
       file: .config/docker-compose-base.yaml
       service: grafana
-    
-    # Override build args to use grafana:latest instead of grafana-enterprise:12.4.0
+
+    # Default to the latest Grafana, but let GRAFANA_VERSION select another one.
+    # CI sets it for each entry in the e2e matrix.
     build:
       args:
-        grafana_image: grafana
-        grafana_version: latest
+        grafana_version: ${GRAFANA_VERSION:-latest}
     environment:
       #GF_AUTH_ANONYMOUS_ENABLED: 'false'
       #GF_AUTH_ANONYMOUS_ORG_ROLE: 'Viewer'
