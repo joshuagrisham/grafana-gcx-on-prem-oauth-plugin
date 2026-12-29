@@ -347,7 +347,7 @@ func newHarness(t *testing.T) *testHarness {
 		httpClient: fake.server.Client(),
 		pluginCtx: backend.PluginContext{
 			PluginID: testPluginID,
-			OrgID:    1,
+			OrgID:    1, // nolint:staticcheck
 		},
 		grafanaCfg: config.NewGrafanaCfg(map[string]string{
 			"GF_APP_URL": fake.URL(),
@@ -383,7 +383,7 @@ func (h *testHarness) request(t *testing.T, method, path string, body any, user 
 	}
 	ctx := context.Background()
 	ctx = backend.WithPluginContext(ctx, backend.PluginContext{
-		PluginID: testPluginID, OrgID: 1,
+		PluginID: testPluginID, OrgID: 1, // nolint:staticcheck
 	})
 	ctx = config.WithGrafanaConfig(ctx, config.NewGrafanaCfg(map[string]string{
 		"GF_APP_URL": h.fake.URL(),

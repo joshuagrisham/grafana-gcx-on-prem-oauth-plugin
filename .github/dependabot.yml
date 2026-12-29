@@ -10,6 +10,10 @@ updates:
       # Exclude plugin-e2e to prevent false positives with canary e2e tests
       exclude:
         - '@grafana/plugin-e2e'
+    ignore:
+      # Grafana published this out-of-sequence version and tagged it "latest".
+      - dependency-name: '@grafana/ui'
+        versions: ['100.0.0']
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore'
