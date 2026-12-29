@@ -1,6 +1,6 @@
 {
   "name": "grafana-gcx-on-prem-oauth-plugin",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "scripts": {
     "build": "webpack -c ./.config/webpack/webpack.config.ts --env production",
     "dev": "webpack -w -c ./.config/webpack/webpack.config.ts --env development",
@@ -10,18 +10,18 @@
     "lint": "eslint --cache .",
     "lint:fix": "npm run lint -- --fix && prettier --write --list-different .",
     "e2e": "playwright test",
-    "server": "docker compose build --pull && docker compose up",
+    "server": "docker compose up --build",
     "sign": "sign-plugin"
   },
   "author": "Joshua Grisham",
   "license": "Apache-2.0",
   "devDependencies": {
-    "@grafana/eslint-config": "^10.0.0",
-    "@grafana/plugin-e2e": "^3.6.1",
-    "@grafana/sign-plugin": "^3.2.2",
-    "@grafana/tsconfig": "^2.0.1",
-    "@playwright/test": "^1.57.0",
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@grafana/eslint-config": "^10.0.3",
+    "@grafana/plugin-e2e": "^4.2.0",
+    "@grafana/sign-plugin": "^4.0.0",
+    "@grafana/tsconfig": "^2.2.0",
+    "@playwright/test": "^1.62.1",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@swc/core": "^1.15.0",
     "@swc/helpers": "^0.5.0",
     "@swc/jest": "^0.2.0",
@@ -29,11 +29,11 @@
     "@testing-library/react": "^16.3.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.38.0",
-    "@typescript-eslint/parser": "^8.38.0",
-    "copy-webpack-plugin": "^13.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.58.0",
+    "@typescript-eslint/parser": "^8.58.0",
+    "copy-webpack-plugin": "^14.0.0",
     "css-loader": "^7.1.0",
     "diagnostics-webpack-plugin": "^1.0.1",
     "eslint": "^9.32.0",
@@ -57,7 +57,7 @@
     "swc-loader": "^0.2.0",
     "terser-webpack-plugin": "^5.3.0",
     "ts-node": "^10.9.0",
-    "typescript": "5.9.2",
+    "typescript": "^6.0.3",
     "webpack": "^5.106.0",
     "webpack-cli": "^6.0.0",
     "webpack-livereload-plugin": "^3.0.2",
@@ -68,19 +68,20 @@
     "serialize-javascript": "^7.0.5"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24.5"
   },
   "dependencies": {
     "@emotion/css": "11.10.6",
-    "@grafana/data": "12.4.2",
-    "@grafana/i18n": "12.4.2",
-    "@grafana/runtime": "12.4.2",
-    "@grafana/schema": "12.4.2",
-    "@grafana/ui": "12.4.2",
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0",
+    "@grafana/data": "13.4.1",
+    "@grafana/i18n": "13.4.1",
+    "@grafana/runtime": "13.4.1",
+    "@grafana/schema": "13.4.1",
+    "@grafana/ui": "13.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "react-router-dom": "^6.22.0",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "uuid": "^11.1.1"
   },
-  "packageManager": "npm@10.9.7"
+  "packageManager": "npm@11.21.3"
 }

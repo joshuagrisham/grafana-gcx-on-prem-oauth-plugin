@@ -15,7 +15,7 @@ func newConfigTestApp(t *testing.T) *App {
 	return &App{
 		pluginCtx: backend.PluginContext{
 			PluginID: testPluginID,
-			OrgID:    1,
+			OrgID:    1, // nolint:staticcheck
 		},
 		grafanaCfg: config.NewGrafanaCfg(map[string]string{
 			"GF_APP_URL": "http://localhost:3000",

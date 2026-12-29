@@ -4,7 +4,6 @@ import { PluginType, type AppPluginMeta } from '@grafana/data';
 import AppConfig, { AppConfigProps } from './AppConfig';
 
 const fetchMock = jest.fn();
-const reloadMock = jest.fn();
 
 jest.mock('@grafana/runtime', () => ({
   ...jest.requireActual('@grafana/runtime'),
@@ -43,12 +42,6 @@ beforeEach(() => {
     [Symbol.observable ?? '@@observable']() {
       return this;
     },
-  });
-  reloadMock.mockReset();
-  // jsdom's window.location.reload is not assignable; stub via defineProperty.
-  Object.defineProperty(window, 'location', {
-    value: { ...window.location, reload: reloadMock },
-    writable: true,
   });
 });
 

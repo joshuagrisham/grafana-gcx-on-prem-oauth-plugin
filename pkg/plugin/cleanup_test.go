@@ -14,7 +14,7 @@ func newCleanupApp(t *testing.T, fake *fakeGrafana) *App {
 	t.Helper()
 	app := &App{
 		httpClient: fake.server.Client(),
-		pluginCtx:  backend.PluginContext{PluginID: testPluginID, OrgID: 1},
+		pluginCtx:  backend.PluginContext{PluginID: testPluginID, OrgID: 1}, // nolint:staticcheck
 		grafanaCfg: config.NewGrafanaCfg(map[string]string{"GF_APP_URL": fake.URL()}),
 	}
 	mux := http.NewServeMux()
